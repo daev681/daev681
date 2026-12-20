@@ -3,6 +3,6 @@
 <text x="24" y="36" font-size="15" font-weight="600" fill="#191919" text-anchor="start">GitHub 통계</text>
 <text x="24" y="78" font-size="13" font-weight="400" fill="#666666" text-anchor="start">커밋</text><text x="24" y="112" font-size="30" font-weight="600" fill="#191919" text-anchor="start">2,775</text>
 <text x="214" y="78" font-size="13" font-weight="400" fill="#666666" text-anchor="start">병합한 PR</text><text x="214" y="112" font-size="30" font-weight="600" fill="#191919" text-anchor="start">92</text>
-<text x="24" y="156" font-size="13" font-weight="400" fill="#666666" text-anchor="start">2026년 활동</text><text x="24" y="190" font-size="30" font-weight="600" fill="#191919" text-anchor="start">1,652</text>
+<text x="24" y="156" font-size="13" font-weight="400" fill="#666666" text-anchor="start">2026년 활동</text><text x="24" y="190" font-size="30" font-weight="600" fill="#191919" text-anchor="start">1,653</text>
 <text x="214" y="156" font-size="13" font-weight="400" fill="#666666" text-anchor="start">참여한 저장소</text><text x="214" y="190" font-size="30" font-weight="600" fill="#191919" text-anchor="start">69</text><text x="24" y="228" font-size="11" font-weight="400" fill="#666666" text-anchor="start">2026.12.20 기준, 비공개 저장소 포함</text>
 </svg>
