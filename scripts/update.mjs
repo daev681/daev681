@@ -1,36 +1,46 @@
-// 프로필 통계 카드를 다시 만든다.  쓰는 법: node scripts/update.mjs (gh 로그인 필요)
-// 매일 자동으로 실행된다 (PC 의 작업 스케줄러). 숫자가 그대로면 파일을 고치지 않는다.
-// 비공개 저장소까지 세지만 합친 숫자만 쓰고 저장소 이름은 남기지 않는다.
+// 프로필 통계 카드를 다시 만든다. GitHub Actions 가 매일 실행한다 (.github/workflows/stats.yml).
+//   활동 수(월별 · 연도별)      : 매번 새로 계산. 비공개 저장소 활동도 들어감
+//   커밋 · PR · 저장소 · 언어    : 비공개 저장소를 읽을 수 있을 때만 새로 계산 (FULL=1).
+//                                 아니면 stats/data.json 에 남긴 마지막 값을 쓰고 카드에 기준 날짜를 적는다
+// 합친 숫자만 쓰고 저장소 이름은 남기지 않는다. 숫자가 그대로면 파일을 고치지 않는다.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 
 const gql = (q, v = {}) => JSON.parse(execFileSync('gh', ['api', 'graphql', '-f', 'query=' + q, ...Object.entries(v).flatMap(([k, x]) => ['-f', `${k}=${x}`])], { encoding: 'utf8', maxBuffer: 5e7 })).data
+const LOGIN = 'daev681', DATA = 'stats/data.json'
 const now = new Date()
-const me = gql('{viewer{id pullRequests(states:MERGED){totalCount} contributionsCollection{contributionYears contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}').viewer
+const ymd = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`
+
+const cal = gql('query($u:String!){user(login:$u){contributionsCollection{contributionYears contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}', { u: LOGIN }).user.contributionsCollection
+const years = cal.contributionYears.sort().map((y) => [String(y), gql(`query($u:String!){user(login:$u){contributionsCollection(from:"${y}-01-01T00:00:00Z",to:"${y}-12-31T23:59:59Z"){contributionCalendar{totalContributions}}}}`, { u: LOGIN }).user.contributionsCollection.contributionCalendar.totalContributions])
+const days = cal.contributionCalendar.weeks.flatMap((w) => w.contributionDays)
 
 // 저장소마다 기본 브랜치에서 내가 쓴 커밋을 센다
-const repos = []
-for (let c = null, more = true; more;) {
-  const r = gql(`query($id:ID!${c ? ',$c:String!' : ''}){viewer{repositories(first:50${c ? ',after:$c' : ''},affiliations:[OWNER,ORGANIZATION_MEMBER,COLLABORATOR],ownerAffiliations:[OWNER,ORGANIZATION_MEMBER,COLLABORATOR],isFork:false){pageInfo{hasNextPage endCursor} nodes{primaryLanguage{name} defaultBranchRef{target{... on Commit{history(author:{id:$id}){totalCount}}}}}}}}`, { id: me.id, ...(c ? { c } : {}) }).viewer.repositories
-  repos.push(...r.nodes.map((n) => ({ lang: n.primaryLanguage?.name, n: n.defaultBranchRef?.target?.history.totalCount ?? 0 })))
-  c = r.pageInfo.endCursor; more = r.pageInfo.hasNextPage
+function countAll() {
+  const me = gql('{viewer{id login pullRequests(states:MERGED){totalCount}}}').viewer
+  if (me.login !== LOGIN) throw new Error('다른 계정의 토큰')
+  const repos = []
+  for (let c = null, more = true; more;) {
+    const r = gql(`query($id:ID!${c ? ',$c:String!' : ''}){viewer{repositories(first:50${c ? ',after:$c' : ''},affiliations:[OWNER,ORGANIZATION_MEMBER,COLLABORATOR],ownerAffiliations:[OWNER,ORGANIZATION_MEMBER,COLLABORATOR],isFork:false){pageInfo{hasNextPage endCursor} nodes{primaryLanguage{name} defaultBranchRef{target{... on Commit{history(author:{id:$id}){totalCount}}}}}}}}`, { id: me.id, ...(c ? { c } : {}) }).viewer.repositories
+    repos.push(...r.nodes.map((n) => ({ lang: n.primaryLanguage?.name, n: n.defaultBranchRef?.target?.history.totalCount ?? 0 })))
+    c = r.pageInfo.endCursor; more = r.pageInfo.hasNextPage
+  }
+  const mine = repos.filter((r) => r.n > 0)
+  // 저장소의 주 언어로 커밋을 나눈다 (코드 용량으로 세면 외부 라이브러리가 섞임). 마크업 · 스크립트는 뺌
+  const SKIP = ['HTML', 'CSS', 'SCSS', 'Shell', 'PowerShell', 'Batchfile', 'Makefile', 'Dockerfile', 'ASP.NET']
+  const byLang = {}
+  for (const r of mine) if (r.lang && !SKIP.includes(r.lang)) byLang[r.lang] = (byLang[r.lang] ?? 0) + r.n
+  return { asOf: ymd, commits: mine.reduce((a, r) => a + r.n, 0), pr: me.pullRequests.totalCount, repos: mine.length, langs: Object.entries(byLang).sort((a, b) => b[1] - a[1]).slice(0, 8) }
 }
-const mine = repos.filter((r) => r.n > 0)
-const commits = mine.reduce((a, r) => a + r.n, 0)
+let data = fs.existsSync(DATA) ? JSON.parse(fs.readFileSync(DATA, 'utf8')) : null
+if (process.env.FULL) {
+  const fresh = countAll()
+  // 권한 문제로 일부 저장소를 못 읽으면 숫자가 확 줄어든다. 그때는 올리지 않고 멈춘다
+  if (data && fresh.commits < data.commits * 0.9) { console.error(`커밋 수가 ${data.commits} → ${fresh.commits} 로 줄어 멈춤. 토큰 권한을 확인할 것`); process.exit(1) }
+  data = fresh
+}
+const { commits, langs } = data
 
-// 로그인이나 권한 문제로 일부 저장소를 못 읽으면 숫자가 확 줄어든다. 그때는 올리지 않고 멈춘다
-const before = fs.existsSync('README.md') ? Number(fs.readFileSync('README.md', 'utf8').match(/커밋 ([\d,]+)/)?.[1].replaceAll(',', '') ?? 0) : 0
-if (commits < before * 0.9) { console.error(`커밋 수가 ${before} → ${commits} 로 줄어 멈춤. gh 로그인과 저장소 권한을 확인할 것`); process.exit(1) }
-
-// 언어: 저장소의 주 언어로 커밋을 나눈다 (코드 용량으로 세면 외부 라이브러리가 섞임). 마크업 · 스크립트는 뺌
-const SKIP = ['HTML', 'CSS', 'SCSS', 'Shell', 'PowerShell', 'Batchfile', 'Makefile', 'Dockerfile', 'ASP.NET']
-const byLang = {}
-for (const r of mine) if (r.lang && !SKIP.includes(r.lang)) byLang[r.lang] = (byLang[r.lang] ?? 0) + r.n
-const langs = Object.entries(byLang).sort((a, b) => b[1] - a[1]).slice(0, 8)
-
-const years = me.contributionsCollection.contributionYears.sort().map((y) => [String(y), gql(`{viewer{contributionsCollection(from:"${y}-01-01T00:00:00Z",to:"${y}-12-31T23:59:59Z"){contributionCalendar{totalContributions}}}}`).viewer.contributionsCollection.contributionCalendar.totalContributions])
-
-const days = me.contributionsCollection.contributionCalendar.weeks.flatMap((w) => w.contributionDays)
 const months = Array.from({ length: 12 }, (_, i) => {
   const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
   return [`${d.getMonth() + 1}월`, days.filter((x) => x.date.startsWith(key)).reduce((a, x) => a + x.contributionCount, 0)]
@@ -65,8 +75,8 @@ const rows = (t, data) => {
     return text(24, y + 11, k, { fill: t.ink }) + `<path d="M${x0} ${y}H${x0 + w - 4}Q${x0 + w} ${y} ${x0 + w} ${y + 4}V${y + 10}Q${x0 + w} ${y + 14} ${x0 + w - 4} ${y + 14}H${x0}Z" fill="${t.bar}"/>` + text(x0 + w + 8, y + 11.5, fmt(v), { size: 12, fill: t.ink })
   }).join('\n')
 }
-const asOf = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()} 기준, 비공개 저장소 포함`
-const tiles = (t) => [['커밋', commits], ['병합한 PR', me.pullRequests.totalCount], [`${now.getFullYear()}년 활동`, years.at(-1)[1]], ['참여한 저장소', mine.length]]
+const asOf = data.asOf === ymd ? `${ymd} 기준, 비공개 저장소 포함` : `커밋 · PR · 저장소는 ${data.asOf} 기준, 비공개 저장소 포함`
+const tiles = (t) => [['커밋', commits], ['병합한 PR', data.pr], [`${now.getFullYear()}년 활동`, years.at(-1)[1]], ['참여한 저장소', data.repos]]
   .map(([k, v], i) => { const x = 24 + (i % 2) * 190, y = 78 + Math.floor(i / 2) * 78; return text(x, y, k, { fill: t.soft }) + text(x, y + 34, fmt(v), { size: 30, w: 600, fill: t.ink }) }).join('\n') + text(24, 228, asOf, { size: 11, fill: t.soft })
 
 fs.mkdirSync('stats', { recursive: true })
@@ -80,13 +90,14 @@ for (const [m, t] of Object.entries(T)) {
 const list = (d) => d.map(([k, v]) => `${k} ${fmt(v)}`).join(', ')
 const pic = (f, alt) => `<picture><source media="(prefers-color-scheme: dark)" srcset="stats/${f}-dark.svg"><img src="stats/${f}-light.svg" width="${W}" alt="${alt}"></picture>`
 out['README.md'] = [
-  pic('summary', `커밋 ${fmt(commits)}, 병합한 PR ${me.pullRequests.totalCount}, ${now.getFullYear()}년 활동 ${fmt(years.at(-1)[1])}, 참여한 저장소 ${mine.length}`),
+  pic('summary', `커밋 ${fmt(commits)}, 병합한 PR ${data.pr}, ${now.getFullYear()}년 활동 ${fmt(years.at(-1)[1])}, 참여한 저장소 ${data.repos}`),
   pic('months', `최근 12개월 활동: ${list(months)}`), pic('langs', `언어별 커밋: ${list(langs)}`), pic('years', `연도별 활동: ${list(years)}`),
 ].join('\n') + '\n'
 
 // 날짜만 바뀐 것은 바뀐 것으로 치지 않는다
-const plain = (t) => t.replace(/\r\n/g, '\n').replace(/\d{4}\.\d+\.\d+ 기준/, '')
+out[DATA] = JSON.stringify(data, null, 2) + '\n'
+const plain = (t) => t.replace(/\r\n/g, '\n').replace(/(커밋 · PR · 저장소는 )?\d{4}\.\d+\.\d+( 기준)?/, '')
 const changed = Object.entries(out).some(([f, t]) => !fs.existsSync(f) || plain(fs.readFileSync(f, 'utf8')) !== plain(t))
 if (changed) for (const [f, t] of Object.entries(out)) fs.writeFileSync(f, t)
 console.log(changed ? '갱신함' : '바뀐 숫자 없음')
-console.log({ commits, pr: me.pullRequests.totalCount, repos: mine.length, months, years, langs })
+console.log({ commits, pr: data.pr, repos: data.repos, months, years, langs })

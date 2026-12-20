@@ -1,0 +1,36 @@
+name: 프로필 통계 갱신
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # 매일 21시 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write # 카드 파일을 이 저장소에 커밋
+
+concurrency: profile-stats
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+
+      # STATS_TOKEN(비공개 저장소 읽기)이 있으면 커밋 · PR · 언어까지, 없으면 활동 수만 새로 계산
+      - name: 통계 계산
+        env:
+          GH_TOKEN: ${{ secrets.STATS_TOKEN || github.token }}
+          FULL: ${{ secrets.STATS_TOKEN && '1' || '' }}
+        run: node scripts/update.mjs
+
+      - name: 바뀌었으면 올리기
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "바뀐 숫자 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "통계 갱신"
+          git push
