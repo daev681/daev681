@@ -4,6 +4,7 @@
 //                                 아니면 stats/data.json 에 남긴 마지막 값을 쓰고 카드에 기준 날짜를 적는다
 // 합친 숫자만 쓰고 저장소 이름은 남기지 않는다. 숫자가 그대로면 파일을 고치지 않는다.
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 
 const gql = (q, v = {}) => JSON.parse(execFileSync('gh', ['api', 'graphql', '-f', 'query=' + q, ...Object.entries(v).flatMap(([k, x]) => ['-f', `${k}=${x}`])], { encoding: 'utf8', maxBuffer: 5e7 })).data
@@ -124,7 +125,9 @@ for (const [m, t] of Object.entries(T)) {
   out[`stats/years-${m}.svg`] = card(t, '연도별 활동', `${years[0][0]} ~ ${years.at(-1)[0]}`, columns(t, years, 24, true))
 }
 const list = (d) => d.map(([k, v]) => `${k} ${fmt(v)}`).join(', ')
-const pic = (f, alt) => `<picture><source media="(prefers-color-scheme: dark)" srcset="stats/${f}-dark.svg"><img src="stats/${f}-light.svg" width="${W}" alt="${alt}"></picture>`
+// 주소 뒤에 내용에서 뽑은 값을 붙인다. 그림이 바뀌면 주소도 바뀌어 예전 그림이 캐시로 남지 않는다
+const url = (f) => `${f}?v=${createHash('sha1').update(out[f]).digest('hex').slice(0, 8)}`
+const pic = (f, alt) => `<picture><source media="(prefers-color-scheme: dark)" srcset="${url(`stats/${f}-dark.svg`)}"><img src="${url(`stats/${f}-light.svg`)}" width="${W}" alt="${alt}"></picture>`
 out['README.md'] = [
   pic('summary', `커밋 ${fmt(commits)}, 병합한 PR ${data.pr}, ${now.getFullYear()}년 활동 ${fmt(years.at(-1)[1])}, 참여한 저장소 ${data.repos}`),
   pic('months', `최근 12개월 활동: ${list(months)}`), pic('langs', `언어별 커밋: ${list(langs)}`), pic('years', `연도별 활동: ${list(years)}`),
@@ -132,7 +135,7 @@ out['README.md'] = [
 
 // 날짜만 바뀐 것은 바뀐 것으로 치지 않는다
 out[DATA] = JSON.stringify(data, null, 2) + '\n'
-const plain = (t) => t.replace(/\r\n/g, '\n').replace(/(커밋 · PR · 저장소는 )?\d{4}\.\d+\.\d+( 기준)?/, '')
+const plain = (t) => t.replace(/\r\n/g, '\n').replace(/(커밋 · PR · 저장소는 )?\d{4}\.\d+\.\d+( 기준)?/, '').replace(/\?v=\w+/g, '')
 const changed = Object.entries(out).some(([f, t]) => !fs.existsSync(f) || plain(fs.readFileSync(f, 'utf8')) !== plain(t))
 if (changed) for (const [f, t] of Object.entries(out)) fs.writeFileSync(f, t)
 console.log(changed ? '갱신함' : '바뀐 숫자 없음')
