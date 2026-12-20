@@ -1,4 +1,5 @@
-// 프로필 통계 카드를 다시 만든다.  쓰는 법: node scripts/update.mjs (gh 로그인 필요) → commit, push
+// 프로필 통계 카드를 다시 만든다.  쓰는 법: node scripts/update.mjs (gh 로그인 필요)
+// 매일 자동으로 실행된다 (PC 의 작업 스케줄러). 숫자가 그대로면 파일을 고치지 않는다.
 // 비공개 저장소까지 세지만 합친 숫자만 쓰고 저장소 이름은 남기지 않는다.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -16,6 +17,10 @@ for (let c = null, more = true; more;) {
 }
 const mine = repos.filter((r) => r.n > 0)
 const commits = mine.reduce((a, r) => a + r.n, 0)
+
+// 로그인이나 권한 문제로 일부 저장소를 못 읽으면 숫자가 확 줄어든다. 그때는 올리지 않고 멈춘다
+const before = fs.existsSync('README.md') ? Number(fs.readFileSync('README.md', 'utf8').match(/커밋 ([\d,]+)/)?.[1].replaceAll(',', '') ?? 0) : 0
+if (commits < before * 0.9) { console.error(`커밋 수가 ${before} → ${commits} 로 줄어 멈춤. gh 로그인과 저장소 권한을 확인할 것`); process.exit(1) }
 
 // 언어: 저장소의 주 언어로 커밋을 나눈다 (코드 용량으로 세면 외부 라이브러리가 섞임). 마크업 · 스크립트는 뺌
 const SKIP = ['HTML', 'CSS', 'SCSS', 'Shell', 'PowerShell', 'Batchfile', 'Makefile', 'Dockerfile', 'ASP.NET']
@@ -65,16 +70,23 @@ const tiles = (t) => [['커밋', commits], ['병합한 PR', me.pullRequests.tota
   .map(([k, v], i) => { const x = 24 + (i % 2) * 190, y = 78 + Math.floor(i / 2) * 78; return text(x, y, k, { fill: t.soft }) + text(x, y + 34, fmt(v), { size: 30, w: 600, fill: t.ink }) }).join('\n') + text(24, 228, asOf, { size: 11, fill: t.soft })
 
 fs.mkdirSync('stats', { recursive: true })
+const out = {}
 for (const [m, t] of Object.entries(T)) {
-  fs.writeFileSync(`stats/summary-${m}.svg`, card(t, 'GitHub 통계', tiles(t)))
-  fs.writeFileSync(`stats/months-${m}.svg`, card(t, '최근 12개월 활동', columns(t, months)))
-  fs.writeFileSync(`stats/years-${m}.svg`, card(t, '연도별 활동', columns(t, years)))
-  fs.writeFileSync(`stats/langs-${m}.svg`, card(t, '언어별 커밋', rows(t, langs)))
+  out[`stats/summary-${m}.svg`] = card(t, 'GitHub 통계', tiles(t))
+  out[`stats/months-${m}.svg`] = card(t, '최근 12개월 활동', columns(t, months))
+  out[`stats/years-${m}.svg`] = card(t, '연도별 활동', columns(t, years))
+  out[`stats/langs-${m}.svg`] = card(t, '언어별 커밋', rows(t, langs))
 }
 const list = (d) => d.map(([k, v]) => `${k} ${fmt(v)}`).join(', ')
 const pic = (f, alt) => `<picture><source media="(prefers-color-scheme: dark)" srcset="stats/${f}-dark.svg"><img src="stats/${f}-light.svg" width="${W}" alt="${alt}"></picture>`
-fs.writeFileSync('README.md', [
+out['README.md'] = [
   pic('summary', `커밋 ${fmt(commits)}, 병합한 PR ${me.pullRequests.totalCount}, ${now.getFullYear()}년 활동 ${fmt(years.at(-1)[1])}, 참여한 저장소 ${mine.length}`),
   pic('months', `최근 12개월 활동: ${list(months)}`), pic('langs', `언어별 커밋: ${list(langs)}`), pic('years', `연도별 활동: ${list(years)}`),
-].join('\n') + '\n')
+].join('\n') + '\n'
+
+// 날짜만 바뀐 것은 바뀐 것으로 치지 않는다
+const plain = (t) => t.replace(/\r\n/g, '\n').replace(/\d{4}\.\d+\.\d+ 기준/, '')
+const changed = Object.entries(out).some(([f, t]) => !fs.existsSync(f) || plain(fs.readFileSync(f, 'utf8')) !== plain(t))
+if (changed) for (const [f, t] of Object.entries(out)) fs.writeFileSync(f, t)
+console.log(changed ? '갱신함' : '바뀐 숫자 없음')
 console.log({ commits, pr: me.pullRequests.totalCount, repos: mine.length, months, years, langs })
