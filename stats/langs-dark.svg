@@ -1,12 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="410" height="250" viewBox="0 0 410 250" role="img" aria-label="언어별 커밋" font-family="-apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
-<rect x=".5" y=".5" width="409" height="249" rx="10" fill="#191919" stroke="#303030"/>
-<text x="24" y="36" font-size="15" font-weight="600" fill="#efefef" text-anchor="start">언어별 커밋</text>
-<text x="24" y="67" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">JavaScript</text><path d="M118 56H336Q340 56 340 60V66Q340 70 336 70H118Z" fill="#338ced"/><text x="348" y="67.5" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">786</text>
-<text x="24" y="89.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">C#</text><path d="M118 78.5H252.39694656488552Q256.3969465648855 78.5 256.3969465648855 82.5V88.5Q256.3969465648855 92.5 252.39694656488552 92.5H118Z" fill="#338ced"/><text x="264.3969465648855" y="90" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">490</text>
-<text x="24" y="112" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Java</text><path d="M118 101H213.1374045801527Q217.1374045801527 101 217.1374045801527 105V111Q217.1374045801527 115 213.1374045801527 115H118Z" fill="#338ced"/><text x="225.1374045801527" y="112.5" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">351</text>
-<text x="24" y="134.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">TypeScript</text><path d="M118 123.5H176.70229007633588Q180.70229007633588 123.5 180.70229007633588 127.5V133.5Q180.70229007633588 137.5 176.70229007633588 137.5H118Z" fill="#338ced"/><text x="188.70229007633588" y="135" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">222</text>
-<text x="24" y="157" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">C++</text><path d="M118 146H171.61832061068702Q175.61832061068702 146 175.61832061068702 150V156Q175.61832061068702 160 171.61832061068702 160H118Z" fill="#338ced"/><text x="183.61832061068702" y="157.5" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">204</text>
-<text x="24" y="179.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Go</text><path d="M118 168.5H166.81679389312978Q170.81679389312978 168.5 170.81679389312978 172.5V178.5Q170.81679389312978 182.5 166.81679389312978 182.5H118Z" fill="#338ced"/><text x="178.81679389312978" y="180" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">187</text>
-<text x="24" y="202" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Kotlin</text><path d="M118 191H133.206106870229Q137.206106870229 191 137.206106870229 195V201Q137.206106870229 205 133.206106870229 205H118Z" fill="#338ced"/><text x="145.206106870229" y="202.5" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">68</text>
-<text x="24" y="224.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Python</text><path d="M118 213.5H132.9236641221374Q136.9236641221374 213.5 136.9236641221374 217.5V223.5Q136.9236641221374 227.5 132.9236641221374 227.5H118Z" fill="#338ced"/><text x="144.9236641221374" y="225" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">67</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="262" viewBox="0 0 420 262" role="img" aria-label="언어별 커밋" font-family="-apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<defs>
+<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb0ff"/><stop offset="1" stop-color="#3f74e6"/></linearGradient>
+<linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1b38"/><stop offset="1" stop-color="#23469c"/></linearGradient>
+<linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb6ff" stop-opacity=".42"/><stop offset="1" stop-color="#8fb6ff" stop-opacity="0"/></linearGradient>
+<clipPath id="clip"><rect x="6" y="6" width="408" height="250" rx="14"/></clipPath>
+</defs>
+<style>
+/* 처음 열 때 막대가 한 번 자란다. 움직임을 줄이도록 설정한 사람에게는 바로 보인다 */
+@keyframes up { from { transform: scaleY(0) } }
+@keyframes wide { from { transform: scaleX(0) } }
+.up { transform-box: fill-box; transform-origin: bottom; animation: up .7s cubic-bezier(.2,.8,.2,1) backwards }
+.wide { transform-box: fill-box; transform-origin: left; animation: wide .8s cubic-bezier(.2,.8,.2,1) backwards }
+@media (prefers-reduced-motion: reduce) { .up, .wide { animation: none } }
+</style>
+<rect x="6.5" y="6.5" width="407" height="249" rx="14" fill="#131a27" stroke="#263145"/>
+<text x="28" y="42" font-size="16" font-weight="700" fill="#eef2fa" text-anchor="start">언어별 커밋</text><text x="392" y="42" font-size="12" font-weight="400" fill="#94a1bb" text-anchor="end">저장소의 주 언어 기준</text>
+<clipPath id="pill"><rect x="28" y="64" width="364" height="16" rx="8"/></clipPath><g clip-path="url(#pill)"><g class="wide"><rect x="28" y="64" width="115.9" height="16" fill="#e8c52e"/><rect x="145.9" y="64" width="72.2" height="16" fill="#2f9e44"/><rect x="220.1" y="64" width="51.7" height="16" fill="#c07a24"/><rect x="273.8" y="64" width="32.7" height="16" fill="#3178c6"/><rect x="308.5" y="64" width="30.1" height="16" fill="#f34b7d"/><rect x="340.6" y="64" width="27.5" height="16" fill="#00add8"/><rect x="370.1" y="64" width="10" height="16" fill="#a97bff"/><rect x="382.1" y="64" width="9.9" height="16" fill="#4b7fb5"/></g></g>
+<circle cx="33" cy="115.5" r="5" fill="#e8c52e"/><text x="46" y="120" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">JavaScript</text><text x="198" y="120" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">787</text>
+<circle cx="33" cy="151.5" r="5" fill="#2f9e44"/><text x="46" y="156" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">C#</text><text x="198" y="156" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">490</text>
+<circle cx="33" cy="187.5" r="5" fill="#c07a24"/><text x="46" y="192" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">Java</text><text x="198" y="192" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">351</text>
+<circle cx="33" cy="223.5" r="5" fill="#3178c6"/><text x="46" y="228" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">TypeScript</text><text x="198" y="228" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">222</text>
+<circle cx="227" cy="115.5" r="5" fill="#f34b7d"/><text x="240" y="120" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">C++</text><text x="392" y="120" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">204</text>
+<circle cx="227" cy="151.5" r="5" fill="#00add8"/><text x="240" y="156" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">Go</text><text x="392" y="156" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">187</text>
+<circle cx="227" cy="187.5" r="5" fill="#a97bff"/><text x="240" y="192" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">Kotlin</text><text x="392" y="192" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">68</text>
+<circle cx="227" cy="223.5" r="5" fill="#4b7fb5"/><text x="240" y="228" font-size="14" font-weight="400" fill="#eef2fa" text-anchor="start">Python</text><text x="392" y="228" font-size="14" font-weight="600" fill="#eef2fa" text-anchor="end">67</text>
 </svg>
